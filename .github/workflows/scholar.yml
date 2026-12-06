@@ -2,7 +2,7 @@ name: Update Google Scholar citations
 
 on:
   schedule:
-    - cron: "17 3 * * *"   # every day at 03:17 UTC (11:17 Taiwan)
+    - cron: "17 */4 * * *"  # every 4 hours at :17 UTC (Scholar often blocks Actions IPs, so retry often)
   workflow_dispatch:        # "Run workflow" button in the Actions tab
 
 permissions:
@@ -15,18 +15,26 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
       # scholarly 1.7.11 breaks with httpx >= 0.28 and bibtexparser >= 2
       - run: pip install "scholarly==1.7.11" "httpx<0.28" "bibtexparser<2"
 
-      - run: python scripts/fetch_scholar.py
+      - name: Fetch Scholar
+        id: fetch
+        timeout-minutes: 3
+        continue-on-error: true
+        run: python scripts/fetch_scholar.py
+
+      - name: Warn if Scholar blocked
+        if: steps.fetch.outcome != 'success'
+        run: echo "::warning::Scholar blocked this run; kept the previous data"
 
       - name: Commit if changed
         run: |
