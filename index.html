@@ -48,6 +48,10 @@
 	<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css">
 	<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
 
+	<script>
+		// Apply the saved theme before the page paints, so there's no light/dark flash
+		try { const t = localStorage.getItem('theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+	</script>
 	<style>
 		:root {
 			--bg: #fbfbfd;
@@ -66,9 +70,11 @@
 			--shadow-hover: 0 2px 4px rgba(20, 24, 50, .05), 0 12px 32px rgba(20, 24, 50, .10);
 			--radius: 14px;
 			--maxw: 1040px;
+			color-scheme: light;
 		}
+		/* Dark palette: follows the system unless the visitor picked a theme with the toggle (data-theme on <html>) */
 		@media (prefers-color-scheme: dark) {
-			:root {
+			:root:not([data-theme="light"]) {
 				--bg: #0f1117;
 				--surface: #171a23;
 				--surface-2: #1e2230;
@@ -83,7 +89,25 @@
 				--green-soft: #18301f;
 				--shadow: 0 1px 2px rgba(0, 0, 0, .3);
 				--shadow-hover: 0 8px 28px rgba(0, 0, 0, .45);
+				color-scheme: dark;
 			}
+		}
+		:root[data-theme="dark"] {
+			--bg: #0f1117;
+			--surface: #171a23;
+			--surface-2: #1e2230;
+			--text: #e8eaf2;
+			--text-2: #b4b9cc;
+			--muted: #7d8399;
+			--border: #2a2f3f;
+			--accent: #8b85ff;
+			--accent-soft: #24233f;
+			--gold: #f0b85a;
+			--green: #5fd08a;
+			--green-soft: #18301f;
+			--shadow: 0 1px 2px rgba(0, 0, 0, .3);
+			--shadow-hover: 0 8px 28px rgba(0, 0, 0, .45);
+			color-scheme: dark;
 		}
 
 		* { box-sizing: border-box; }
@@ -128,6 +152,23 @@
 			content: ""; position: absolute; left: 10px; right: 10px; bottom: 1px; height: 2px; border-radius: 2px;
 			background: var(--accent); transform: scaleX(var(--p, 0)); transform-origin: left; opacity: .85;
 		}
+
+		.theme-btn {
+			flex-shrink: 0; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center;
+			border: 1px solid var(--border); background: var(--surface); color: var(--text-2); cursor: pointer;
+			transition: color .15s, border-color .15s, transform .3s;
+		}
+		.theme-btn:hover { color: var(--accent); border-color: var(--accent); transform: rotate(20deg); }
+		.theme-btn svg { width: 17px; height: 17px; }
+		/* Light active: show the moon (click -> dark). Dark active: show the sun (click -> light). */
+		.theme-btn .i-sun { display: none; }
+		:root[data-theme="dark"] .theme-btn .i-moon { display: none; }
+		:root[data-theme="dark"] .theme-btn .i-sun { display: block; }
+		@media (prefers-color-scheme: dark) {
+			:root:not([data-theme="light"]) .theme-btn .i-moon { display: none; }
+			:root:not([data-theme="light"]) .theme-btn .i-sun { display: block; }
+		}
+		.nav .wrap > ul { margin-left: auto; }
 
 		/* ---------- Hero ---------- */
 		.hero { padding: 64px 0 32px; }
@@ -193,7 +234,10 @@
 		.citation-icon { display: inline-flex; color: var(--muted); transition: color .2s; }
 		.citation-badge:hover .citation-icon { color: inherit; }
 
-		/* Experience */
+		/* Experience: fixed-size bubbles above/below a time axis. Each bubble has its own color, matching
+		   its segment on the axis; a curved line links the bubble to where its segment ends. */
+		/* Experience view 1: card grid (cards are cloned from the timeline bubbles by JS) */
+		.exp-tools { display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
 		.exp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
 		.exp {
 			display: flex; gap: 14px; align-items: center;
@@ -204,6 +248,58 @@
 		.exp .pos { font-size: 14.5px; color: var(--text-2); line-height: 1.4; }
 		.exp .when { font-size: 13px; color: var(--muted); margin-top: 2px; }
 		.exp .now { color: var(--green); font-weight: 600; }
+		/* Experience view 2: timeline */
+		.xtl-nav { display: inline-flex; align-items: center; gap: 6px; }
+		.xtl-nav .hint { font-size: 13px; color: var(--muted); margin-right: 4px; }
+		.xtl-nav button {
+			width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: var(--surface);
+			color: var(--text-2); cursor: pointer; display: inline-grid; place-items: center; transition: border-color .15s, color .15s;
+		}
+		.xtl-nav button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+		.xtl-nav button:disabled { opacity: .35; cursor: default; }
+		.xtl-scroll {
+			overflow-x: auto; overflow-y: hidden; user-select: none; -webkit-user-select: none;
+			scrollbar-width: thin; scrollbar-color: var(--border) transparent; overscroll-behavior-x: contain;
+			--fl: 0px; --fr: 0px;
+			-webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+			mask-image: linear-gradient(to right, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent);
+		}
+		.xtl-scroll.can-pan { cursor: grab; }
+		.xtl-scroll.fade-left { --fl: 40px; }
+		.xtl-scroll.fade-right { --fr: 40px; }
+		.xtl-scroll.dragging { cursor: grabbing; }
+		.xtl-scroll.dragging .xb { pointer-events: none; }
+		.xtl-canvas { position: relative; }
+		.xtl-links { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+		.xtl-links path { fill: none; stroke: var(--c); stroke-width: 2; opacity: .7; transition: opacity .2s; }
+		.xtl-links circle { fill: var(--c); stroke: var(--bg); stroke-width: 2.5; transition: opacity .2s; }
+		.xtl-rail { position: absolute; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); }
+		.xtl-seg { position: absolute; height: 5px; margin-top: -2.5px; border-radius: 5px; background: var(--c); transition: opacity .2s, transform .2s; }
+		.xtl-seg.ongoing { background: linear-gradient(to right, var(--c) calc(100% - 24px), color-mix(in srgb, var(--c) 15%, transparent)); }
+		.xtl-tick { position: absolute; transform: translateX(-50%); font-size: 12px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+		.xtl-tick.year { font-size: 13px; font-weight: 750; color: var(--text-2); letter-spacing: .03em; }
+		.xtl-mark { position: absolute; width: 1px; background: var(--border); }
+		.xtl-mark.year { width: 2px; background: var(--muted); opacity: .6; }
+		.xb {
+			position: absolute; width: var(--bw); box-sizing: border-box; display: flex; gap: 12px; align-items: flex-start;
+			background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--c);
+			border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow);
+			transition: box-shadow .2s, transform .2s, opacity .2s;
+		}
+		.xb:hover { box-shadow: var(--shadow-hover); transform: translateY(-2px); z-index: 2; }
+		.xb img { width: 44px; height: 44px; object-fit: contain; border-radius: 10px; background: #fff; padding: 4px; border: 1px solid var(--border); flex-shrink: 0; }
+		.xb > div { min-width: 0; }
+		.xb .org { font-weight: 650; line-height: 1.35; color: var(--text); }
+		.xb .pos { font-size: 14px; color: var(--text-2); line-height: 1.4; }
+		.xb .when { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); margin-top: 4px; font-variant-numeric: tabular-nums; }
+		.xb .when::before { content: ""; width: 14px; height: 4px; border-radius: 4px; background: var(--c); flex-shrink: 0; }
+		.xb .now { color: var(--green); font-weight: 600; }
+		/* Hovering a bubble highlights its segment and link, dims the rest */
+		.xtl-canvas.focus .xb:not(.on), .xtl-canvas.focus .xtl-seg:not(.on),
+		.xtl-canvas.focus .xtl-links path:not(.on), .xtl-canvas.focus .xtl-links circle:not(.on) { opacity: .2; }
+		.xtl-canvas.focus .xtl-seg.on { transform: scaleY(1.5); }
+		.xtl-canvas.focus .xtl-links path.on { opacity: 1; }
+		@media (max-width: 640px) { .xtl-nav .hint { display: none; } }
 
 		/* Misc. */
 		.misc {
@@ -461,6 +557,10 @@
 				<li><a href="#honors">Honors</a></li>
 				<li><a href="#misc">Misc.</a></li>
 			</ul>
+			<button class="theme-btn" id="themeBtn" type="button" aria-label="Toggle dark mode" title="Toggle dark mode">
+				<svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+				<svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+			</button>
 		</div>
 	</nav>
 
@@ -511,47 +611,65 @@
 	<!-- ================= Experience ================= -->
 	<section id="experience">
 		<div class="wrap">
-			<div class="sec-head"><h2>Experience</h2></div>
-			<div class="exp-grid">
-				<div class="exp reveal">
-					<img src="images/Alaya_Lab_Logo.png" alt="Alaya Lab">
-					<div>
-						<div class="org"><a href="https://alayalab.ai/" target="_blank">Alaya Lab (Tokyo)</a></div>
-						<div class="pos">Research Intern</div>
-						<div class="when">12/2025 – <span class="now">Now</span></div>
+			<div class="sec-head">
+				<h2>Experience</h2>
+				<div class="exp-tools">
+					<div class="xtl-nav">
+						<span class="hint">Drag to explore</span>
+						<button type="button" id="expPrev" aria-label="Earlier"><i class="fas fa-chevron-left"></i></button>
+						<button type="button" id="expNext" aria-label="Later"><i class="fas fa-chevron-right"></i></button>
+					</div>
+					<div class="seg" id="expView">
+						<button type="button" data-view="cards">Cards</button>
+						<button type="button" data-view="timeline">Timeline</button>
 					</div>
 				</div>
-				<div class="exp reveal">
-					<img src="images/Academia_Sinica_Emblem.png" alt="Academia Sinica">
-					<div>
-						<div class="org"><a href="https://www.sinica.edu.tw/en" target="_blank">Academia Sinica</a></div>
-						<div class="pos">Part-time Research Assistant · Dr. <a href="https://homepage.citi.sinica.edu.tw/pages/pullpull/index_en.html" target="_blank">Jun-Cheng Chen</a></div>
-						<div class="when">07/2025 – 10/2026</div>
+			</div>
+			<div class="xtl reveal">
+				<div class="exp-grid" id="expGrid" hidden></div>
+				<div class="xtl-scroll" id="expScroll">
+					<div class="xtl-canvas" id="expCanvas">
+					<div class="xb" data-start="2023-09" data-end="now" style="--c: #6366f1">
+						<img src="images/nycu.png" alt="NYCU" draggable="false">
+						<div>
+							<div class="org"><a href="https://www.nycu.edu.tw/" target="_blank">National Yang Ming Chiao Tung University</a></div>
+							<div class="pos">B.S. in Computer Science · Prof. <a href="https://yulunalexliu.github.io/" target="_blank">Yu-Lun Liu</a></div>
+							<div class="pos">GPA: <strong>4.29 / 4.3</strong> · Rank: <strong>1 / 197</strong></div>
+							<div class="when">09/2023 – <span class="now">Now</span></div>
+						</div>
 					</div>
-				</div>
-				<div class="exp reveal">
-					<img src="images/nycu.png" alt="NYCU">
-					<div>
-						<div class="org"><a href="https://www.nycu.edu.tw/" target="_blank">National Yang Ming Chiao Tung University</a></div>
-						<div class="pos">B.S. in Computer Science · Prof. <a href="https://yulunalexliu.github.io/" target="_blank">Yu-Lun Liu</a></div>
-						<div class="pos">GPA: <strong>4.29 / 4.3</strong> · Rank: <strong>1 / 197</strong></div>
-						<div class="when">09/2023 – <span class="now">Now</span></div>
+					<div class="xb" data-start="2025-12" data-end="2026-12" style="--c: #0ea5e9">
+						<img src="images/Alaya_Lab_Logo.png" alt="Alaya Lab" draggable="false">
+						<div>
+							<div class="org"><a href="https://alayalab.ai/" target="_blank">Alaya Lab (Tokyo)</a></div>
+							<div class="pos">Research Intern</div>
+							<div class="when">12/2025 – 12/2026</div>
+						</div>
 					</div>
-				</div>
-				<div class="exp reveal">
-					<img src="images/WorldQuant.png" alt="WorldQuant">
-					<div>
-						<div class="org"><a href="https://www.worldquant.com/" target="_blank">WorldQuant</a></div>
-						<div class="pos">Brain Consultant</div>
-						<div class="when">02/2025 – 06/2025</div>
+					<div class="xb" data-start="2025-07" data-end="2026-10" style="--c: #ec4899">
+						<img src="images/Academia_Sinica_Emblem.png" alt="Academia Sinica" draggable="false">
+						<div>
+							<div class="org"><a href="https://www.sinica.edu.tw/en" target="_blank">Academia Sinica</a></div>
+							<div class="pos">Part-time Research Assistant · Dr. <a href="https://homepage.citi.sinica.edu.tw/pages/pullpull/index_en.html" target="_blank">Jun-Cheng Chen</a></div>
+							<div class="when">07/2025 – 10/2026</div>
+						</div>
 					</div>
-				</div>
-				<div class="exp reveal">
-					<img src="images/GDSC.jpg" alt="GDSC">
-					<div>
-						<div class="org"><a href="https://gdsc.community.dev/" target="_blank">Google Developer Student Club</a></div>
-						<div class="pos">Mentor of Gen CV</div>
-						<div class="when">09/2024 – 06/2025</div>
+					<div class="xb" data-start="2025-02" data-end="2025-06" style="--c: #f59e0b">
+						<img src="images/WorldQuant.png" alt="WorldQuant" draggable="false">
+						<div>
+							<div class="org"><a href="https://www.worldquant.com/" target="_blank">WorldQuant</a></div>
+							<div class="pos">Brain Consultant</div>
+							<div class="when">02/2025 – 06/2025</div>
+						</div>
+					</div>
+					<div class="xb" data-start="2024-09" data-end="2025-06" style="--c: #10b981">
+						<img src="images/GDSC.jpg" alt="GDSC" draggable="false">
+						<div>
+							<div class="org"><a href="https://gdsc.community.dev/" target="_blank">Google Developer Student Club</a></div>
+							<div class="pos">Mentor of Gen CV</div>
+							<div class="when">09/2024 – 06/2025</div>
+						</div>
+					</div>
 					</div>
 				</div>
 			</div>
@@ -1227,6 +1345,208 @@
 		});
 		lb.addEventListener('click', e => { if (e.target === lb || e.target.classList.contains('close')) closeLightbox(); });
 		document.addEventListener('keydown', e => { if (e.key === 'Escape' && lb.classList.contains('open')) closeLightbox(); });
+	</script>
+	<script>
+		// Theme toggle: flips between light/dark and remembers the choice
+		(() => {
+			const btn = document.getElementById('themeBtn'), root = document.documentElement;
+			const sys = window.matchMedia('(prefers-color-scheme: dark)');
+			const current = () => root.dataset.theme || (sys.matches ? 'dark' : 'light');
+			const label = () => { const t = current() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'; btn.title = t; btn.setAttribute('aria-label', t); };
+			btn.addEventListener('click', () => {
+				const t = current() === 'dark' ? 'light' : 'dark';
+				root.dataset.theme = t;
+				try { localStorage.setItem('theme', t); } catch (e) {}
+				label();
+			});
+			sys.addEventListener('change', label);
+			label();
+		})();
+	</script>
+	<script>
+		// Experience timeline: bubbles ordered by end date (then start date), alternating above/below a time axis.
+		(() => {
+			const scroll = document.getElementById('expScroll'), canvas = document.getElementById('expCanvas');
+			if (!scroll || !canvas) return;
+			const prev = document.getElementById('expPrev'), next = document.getElementById('expNext');
+			const hint = document.querySelector('.xtl-nav .hint');
+			const SVG = 'http://www.w3.org/2000/svg';
+			const ym = s => { const [y, m] = s.split('-').map(Number); return y * 12 + m - 1; };
+			const d = new Date(), today = d.getFullYear() * 12 + d.getMonth() + (d.getDate() - 1) / 31;
+			const items = [...canvas.querySelectorAll('.xb')].map(el => {
+				const now = el.dataset.end === 'now';
+				return { el, now, s: ym(el.dataset.start), e: now ? today : ym(el.dataset.end) + 1 };
+			}).sort((a, b) => a.e - b.e || a.s - b.s);
+			items.forEach((it, i) => { it.i = i; canvas.appendChild(it.el); });   // DOM order = visual order
+			// Pack segments into thin parallel lanes on the axis so overlapping periods stay visible
+			const laneEnd = [];
+			[...items].sort((a, b) => a.s - b.s).forEach(it => {
+				let l = laneEnd.findIndex(e => e <= it.s);
+				if (l < 0) { l = laneEnd.length; laneEnd.push(0); }
+				laneEnd[l] = it.e; it.lane = l;
+			});
+			const lo = Math.floor(Math.min(...items.map(i => i.s))) - 1;
+			const hi = Math.ceil(Math.max(today, ...items.map(i => i.e))) + 1;
+			let built = [];
+
+			function layout() {
+				if (scroll.hidden) return;
+				built.forEach(e => e.remove()); built = [];
+				const narrow = scroll.clientWidth < 600;
+				const BW = narrow ? 240 : 280, PAD = 16, GX = 16, GAP = narrow ? 40 : 48, STAG = 30, LANE = 8;
+				const L = laneEnd.length, band = L * LANE, mid = (L - 1) / 2;
+				canvas.style.setProperty('--bw', BW + 'px');
+				items.forEach(it => { it.h = it.el.offsetHeight; });
+				const txFor = W => t => PAD + 8 + (t - lo) / (hi - lo) * (W - 2 * PAD - 16);
+				const anchor = (it, tx) => tx(it.e) - (it.now ? 12 : 2);
+
+				// 1) Side: segment on an upper lane -> bubble above; lower lane -> below.
+				//    Middle lane: whichever side has more free room near its anchor (tie -> fewer bubbles, then above).
+				let W = scroll.clientWidth, tx = txFor(W);
+				items.forEach(it => { it.want = anchor(it, tx); it.side = it.lane < mid ? 'up' : it.lane > mid ? 'down' : null; });
+				// crowding = how much this bubble would overlap the bubbles already on that side
+				const crowd = (it, sd) => items.reduce((sum, o) => sum + (o !== it && o.side === sd ? Math.max(0, BW + GX - Math.abs(it.want - o.want)) : 0), 0);
+				items.filter(it => !it.side).forEach(it => {
+					const cu = crowd(it, 'up'), cd = crowd(it, 'down');
+					const nu = items.filter(o => o.side === 'up').length, nd = items.filter(o => o.side === 'down').length;
+					it.side = cu !== cd ? (cu < cd ? 'up' : 'down') : (nu <= nd ? 'up' : 'down');
+				});
+				const sides = { up: items.filter(it => it.side === 'up'), down: items.filter(it => it.side === 'down') };
+				Object.values(sides).forEach(list => list.forEach((it, k) => { it.lvl = k % 2; }));   // stagger heights
+
+				// 2) x position: each bubble tries to sit centred over its anchor, then gets pushed apart
+				//    (forward pass) and pulled back inside the canvas (backward pass). Widen the canvas if it can't fit.
+				for (let pass = 0; pass < 4; pass++) {
+					tx = txFor(W);
+					let over = 0;
+					Object.values(sides).forEach(list => {
+						let prev = -Infinity;
+						list.forEach(it => { it.x = Math.max(anchor(it, tx) - BW / 2, PAD, prev + GX); prev = it.x + BW; });
+						let nextX = W - PAD + GX;
+						for (let k = list.length - 1; k >= 0; k--) { list[k].x = Math.min(list[k].x, nextX - GX - BW); nextX = list[k].x; }
+						if (list.length) over = Math.max(over, PAD - list[0].x);
+					});
+					if (over <= 0) break;
+					W += Math.ceil(over);
+				}
+				canvas.style.width = W + 'px';
+
+				// 3) Vertical layout
+				const ext = list => Math.max(0, ...list.map(it => it.h + it.lvl * STAG));
+				const axisY = PAD + ext(sides.up) + GAP + band / 2;
+				const laneY = l => axisY - band / 2 + LANE / 2 + l * LANE;
+				const Hc = axisY + band / 2 + GAP + Math.max(ext(sides.down), 40) + PAD;
+				canvas.style.height = Hc + 'px';
+
+				const svg = document.createElementNS(SVG, 'svg');
+				svg.setAttribute('class', 'xtl-links');
+				svg.setAttribute('width', W); svg.setAttribute('height', Hc);
+				built.push(svg);
+				const firstBubble = canvas.querySelector('.xb');
+				const add = (cls, css) => { const e = document.createElement('div'); e.className = cls; e.style.cssText = css; canvas.insertBefore(e, firstBubble); built.push(e); return e; };
+
+				add('xtl-rail', `left:${PAD}px;width:${W - 2 * PAD}px;top:${axisY - band / 2 - 5}px;height:${band + 10}px`);
+				for (let m = Math.ceil(lo); m <= hi; m++) {
+					const mo = ((m % 12) + 12) % 12;
+					if (mo % 3) continue;
+					const year = mo === 0, x = tx(m), y = axisY + band / 2 + 5;
+					add('xtl-mark' + (year ? ' year' : ''), `left:${x}px;top:${y}px;height:${year ? 8 : 5}px`);
+					if (year || !narrow) add('xtl-tick' + (year ? ' year' : ''), `left:${x}px;top:${y + 9}px`).textContent =
+						year ? Math.floor(m / 12) : ['', '', '', 'Apr', '', '', 'Jul', '', '', 'Oct'][mo];
+				}
+
+				items.forEach(it => {
+					const up = it.side === 'up';
+					const top = up ? axisY - band / 2 - GAP - it.lvl * STAG - it.h : axisY + band / 2 + GAP + it.lvl * STAG;
+					Object.assign(it.el.style, { left: it.x + 'px', top: top + 'px' });
+					it.el.dataset.i = it.i;
+					const c = it.el.style.getPropertyValue('--c');
+					add('xtl-seg' + (it.now ? ' ongoing' : ''), `left:${tx(it.s)}px;width:${tx(it.e) - tx(it.s)}px;top:${laneY(it.lane)}px;--c:${c}`).dataset.i = it.i;
+					// Link: leaves the bubble edge straight above/below its anchor when possible, ends at the segment's end
+					const ax = anchor(it, tx), ay = laneY(it.lane);
+					const sx = Math.min(Math.max(ax, it.x + 28), it.x + BW - 28), sy = up ? top + it.h : top, my = (sy + ay) / 2;
+					const g = document.createElementNS(SVG, 'g');
+					g.style.setProperty('--c', c);
+					const path = document.createElementNS(SVG, 'path');
+					path.setAttribute('d', `M${sx},${sy} C${sx},${my} ${ax},${my} ${ax},${ay}`);
+					const dot = document.createElementNS(SVG, 'circle');
+					dot.setAttribute('cx', ax); dot.setAttribute('cy', ay); dot.setAttribute('r', 5);
+					path.dataset.i = dot.dataset.i = it.i;
+					g.append(path, dot); svg.appendChild(g);
+				});
+				canvas.insertBefore(svg, firstBubble);   // links over the rail, under the bubbles
+				update();
+			}
+
+			// Hover a bubble -> highlight its segment + link
+			items.forEach(it => {
+				it.el.addEventListener('mouseenter', () => {
+					canvas.classList.add('focus');
+					canvas.querySelectorAll(`[data-i="${it.i}"]`).forEach(e => e.classList.add('on'));
+				});
+				it.el.addEventListener('mouseleave', () => {
+					canvas.classList.remove('focus');
+					canvas.querySelectorAll('.on').forEach(e => e.classList.remove('on'));
+				});
+			});
+
+			function update() {
+				const max = scroll.scrollWidth - scroll.clientWidth, pan = max > 2;
+				scroll.classList.toggle('can-pan', pan);
+				scroll.classList.toggle('fade-left', scroll.scrollLeft > 2);
+				scroll.classList.toggle('fade-right', scroll.scrollLeft < max - 2);
+				prev.hidden = next.hidden = hint.hidden = !pan;
+				prev.disabled = scroll.scrollLeft <= 2;
+				next.disabled = scroll.scrollLeft >= max - 2;
+			}
+			scroll.addEventListener('scroll', update, { passive: true });
+			const step = dir => scroll.scrollBy({ left: dir * scroll.clientWidth * 0.6, behavior: 'smooth' });
+			prev.addEventListener('click', () => step(-1));
+			next.addEventListener('click', () => step(1));
+
+			// Mouse drag-to-pan when the timeline is wider than the screen (touch pans natively)
+			let x0 = 0, s0 = 0, down = false, moved = false;
+			scroll.addEventListener('pointerdown', e => {
+				if (e.pointerType !== 'mouse' || e.button !== 0 || !scroll.classList.contains('can-pan')) return;
+				down = true; moved = false; x0 = e.clientX; s0 = scroll.scrollLeft;
+			});
+			window.addEventListener('pointermove', e => {
+				if (!down) return;
+				const dx = e.clientX - x0;
+				if (!moved && Math.abs(dx) > 4) { moved = true; scroll.classList.add('dragging'); }
+				if (moved) scroll.scrollLeft = s0 - dx;
+			});
+			window.addEventListener('pointerup', () => { down = false; scroll.classList.remove('dragging'); });
+			scroll.addEventListener('click', e => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; } }, true);
+			scroll.addEventListener('dragstart', e => e.preventDefault());
+
+			let rt; window.addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 120); });
+			const showTimeline = () => { if (scroll.hidden) return; layout(); scroll.scrollLeft = scroll.scrollWidth; update(); };
+
+			// Card view: same entries, cloned from the bubbles. Order: ongoing first, then latest end, then latest start.
+			const grid = document.getElementById('expGrid');
+			[...items].sort((a, b) => (b.now - a.now) || (b.e - a.e) || (b.s - a.s)).forEach(it => {
+				const c = it.el.cloneNode(true);
+				c.className = 'exp';
+				c.removeAttribute('data-start'); c.removeAttribute('data-end');
+				grid.appendChild(c);
+			});
+
+			// View switch (remembered per visitor)
+			const nav = document.querySelector('.xtl-nav'), seg = document.getElementById('expView');
+			function setView(v) {
+				const cards = v === 'cards';
+				grid.hidden = !cards; scroll.hidden = cards; nav.hidden = cards;
+				seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+				try { localStorage.setItem('expView', v); } catch (e) {}
+				showTimeline();
+			}
+			seg.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setView(b.dataset.view); });
+			let saved = null; try { saved = localStorage.getItem('expView'); } catch (e) {}
+			setView(saved === 'timeline' ? 'timeline' : 'cards');   // default: cards
+			// Bubble heights change once the web font arrives -> lay out again
+			if (document.fonts) document.fonts.ready.then(showTimeline);
+		})();
 	</script>
 </body>
 </html>
