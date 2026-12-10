@@ -1,12 +1,12 @@
 {
-  "citations": 21,
+  "citations": 23,
   "h_index": 2,
   "i10_index": 1,
   "publications": [
     {
       "title": "StealthAttack: Robust 3D Gaussian Splatting Poisoning via Density-Guided Illusions",
       "year": "2025",
-      "citations": 14,
+      "citations": 15,
       "id": "DHDR6DAAAAAJ:u-x6o8ySG0sC"
     },
     {
@@ -18,7 +18,7 @@
     {
       "title": "Every Camera Effect, Every Time, All at Once: 4D Gaussian Ray Tracing for Physics-based Camera Effect Data Generation",
       "year": "2025",
-      "citations": 1,
+      "citations": 2,
       "id": "DHDR6DAAAAAJ:2osOgNQ5qMEC"
     },
     {
@@ -28,5 +28,5 @@
       "id": "DHDR6DAAAAAJ:9yKSN-GCB0IC"
     }
   ],
-  "updated": "2026-11-29"
+  "updated": "2026-12-11"
 }
