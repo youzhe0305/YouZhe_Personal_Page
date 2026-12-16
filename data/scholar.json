@@ -1,5 +1,5 @@
 {
-  "citations": 23,
+  "citations": 24,
   "h_index": 2,
   "i10_index": 1,
   "publications": [
@@ -12,7 +12,7 @@
     {
       "title": "YoCausal: How Far is Video Generation from World Model? A Causality Perspective",
       "year": "2026",
-      "citations": 5,
+      "citations": 6,
       "id": "DHDR6DAAAAAJ:d1gkVwhDpl0C"
     },
     {
@@ -28,5 +28,5 @@
       "id": "DHDR6DAAAAAJ:9yKSN-GCB0IC"
     }
   ],
-  "updated": "2026-12-11"
+  "updated": "2026-12-16"
 }
