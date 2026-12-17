@@ -27,7 +27,7 @@
     - "[Zhixiang Wang†](https://lightchaserx.github.io/)"
     - "[Yu-Lun Liu†](https://yulunalexliu.github.io/)"
   venues:
-    - arXiv 2026
+    - ICLR 2027
   role: 1st author
   abstract: >-
     3D world models generate worlds that are frozen in time. OuroWorld brings them alive, endlessly. 
@@ -53,7 +53,7 @@
     - "[Yu-Lun Liu†](https://yulunalexliu.github.io/)"
     - "[Zhixiang Wang†](https://lightchaserx.github.io/)"
   venues:
-    - arXiv 2026
+    - ICLR 2027
   role: 1st author
   abstract: >-
     The first benchmark for causal cognition in video generation models. Inspired by infant-cognition

@@ -21,6 +21,8 @@
     A Chrome / Edge extension that shows how a paper's citations change **month by month**.
   links:
     Page: projects/CiteCurve/index.html
+    Chrome Web Store: https://chromewebstore.google.com/detail/citecurve/ckgokojjhbebdeepegeglccnkeakpjbd
+    Code: https://github.com/youzhe0305/CiteCurve
 
 - title: "ShellBench: A Parametric Shell Game Benchmark for Memory-Aware Manipulation"
   short: ShellBench
