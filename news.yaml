@@ -5,6 +5,14 @@
 #   (in publications.yaml / projects.yaml; case doesn't matter). [[Name|https://...]] links somewhere else.
 #   Quote the text if it starts with [[ .
 
+- date: "2026-12"
+  icon: 🎉
+  text: "[[OuroWorld]] accepted to **ICLR 2027**."
+
+- date: "2026-12"
+  icon: 🎉
+  text: "[[YoCausal]] accepted to **ICLR 2027**."
+
 - date: "2026-10"
   icon: 🎉
   text: "[[4DGRT]] accepted to **WACV 2027**."
